@@ -1,0 +1,11 @@
+.env
+.venv/
+.cache/
+models/
+videos/
+media/
+.claude/
+Explainer.app/
+__pycache__/
+.DS_Store
+*.log

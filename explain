@@ -1,0 +1,3 @@
+#!/bin/zsh
+# Launcher: ./explain <link or file> --minutes 5
+D="${0:A:h}"; exec "$D/.venv/bin/python" -W ignore "$D/explain.py" "$@"

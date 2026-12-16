@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explainer</title>
+<style>
+@font-face { font-family: "Explainer Serif"; src: url(/font.ttf); font-display: swap; }
+:root {
+  --bg: #000; --raised: #121314; --line: #2b2d30; --ink: #f1f1ef; --soft: #a3a6ab;
+  --blue: #58c4dd; --yellow: #fff05a; --red: #ff8a7d; --green: #9bd482;
+  --serif: "Explainer Serif", Georgia, serif; --sans: -apple-system, "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; margin: 0; text-wrap: balance; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+[hidden] { display: none !important; }
+main { max-width: 1280px; margin: 0 auto; padding: 48px 24px 80px; }
+.error { color: var(--red); margin: 0; }
+
+.btn { border: 1px solid var(--line); background: none; border-radius: 6px; padding: 9px 16px; min-height: 44px; }
+.btn:hover { border-color: var(--soft); }
+.btn.main { background: var(--blue); border-color: var(--blue); color: #001318; font-weight: 600; padding-inline: 22px; }
+.btn.main:hover { background: #7bd3e7; }
+.btn:disabled { opacity: .45; cursor: default; }
+.link { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+
+/* make */
+#make { max-width: 760px; margin: 0 auto; }
+#make h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.2; margin-bottom: 24px; }
+#source { width: 100%; min-height: 116px; max-height: 50vh; resize: vertical; padding: 16px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--raised); line-height: 1.5; }
+#source::placeholder { color: var(--soft); }
+#make.drop #source { border-color: var(--blue); }
+.file { margin-top: 8px; display: flex; gap: 12px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.file span { overflow-wrap: anywhere; flex: 1; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin-top: 16px; }
+label.pick { display: grid; gap: 4px; font-size: 14px; color: var(--soft); }
+select { background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 9px 36px 9px 12px; min-height: 44px; font-size: 16px;
+  -webkit-appearance: none; appearance: none; background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a3a6ab' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center; }
+.under { margin: 12px 0 0; color: var(--soft); font-size: 14px; }
+#keybox { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+#keybox p { margin: 0 0 12px; max-width: 62ch; }
+#keybox input { flex: 1; min-width: 220px; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; min-height: 44px; }
+a { color: var(--blue); }
+
+/* progress */
+#queue { max-width: 760px; margin: 40px auto 0; }
+#queue h2 { font-size: 26px; margin-bottom: 4px; }
+.job { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.job .top { display: flex; gap: 16px; align-items: start; justify-content: space-between; }
+.job strong { font-weight: 600; overflow-wrap: anywhere; }
+.job .stage { color: var(--soft); margin: 2px 0 0; }
+.job .acts { display: flex; gap: 8px; flex: none; }
+.track { margin-top: 14px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--yellow); width: 0; transition: width .6s; }
+.job pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 var(--sans); color: var(--red); margin: 8px 0 0; }
+
+/* library */
+#library { margin-top: 64px; }
+#library h2 { font-size: 26px; margin-bottom: 16px; }
+.grid { display: grid; align-items: start; gap: 28px 24px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.card { text-align: left; background: none; border: 0; padding: 0; display: block; width: 100%; }
+.card .pic { aspect-ratio: 16/9; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; position: relative; }
+.card:hover .pic { border-color: var(--soft); }
+.card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card time { position: absolute; right: 8px; bottom: 8px; background: #000c; padding: 1px 7px; border-radius: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.card b { display: block; font-weight: 600; margin-top: 10px; line-height: 1.35; }
+
+/* watch */
+#watch .bar { display: flex; gap: 16px; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+.two { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(340px, 1fr); gap: 32px; align-items: start; }
+.two > div:first-child { position: sticky; top: 20px; }
+video { width: 100%; aspect-ratio: 16/9; background: #000; border: 1px solid var(--line); border-radius: 8px; display: block; }
+video::cue { font-family: system-ui, sans-serif; font-size: 85%; background: #000b; }
+#watch h1 { font-size: 30px; line-height: 1.25; margin: 18px 0 4px; }
+#origin { color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
+#chapters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+#chapters button { border: 1px solid var(--line); background: none; border-radius: 6px; padding: 6px 11px; font-size: 14px; }
+#chapters button:hover { border-color: var(--soft); }
+#chapters button.on { border-color: var(--yellow); color: var(--yellow); }
+#chapters span { color: var(--soft); font-variant-numeric: tabular-nums; margin-right: 6px; }
+[role=tablist] { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+[role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 0; margin-bottom: -1px; color: var(--soft); min-height: 44px; }
+[role=tab][aria-selected=true] { color: var(--ink); border-color: var(--yellow); }
+.panel h2 { font-size: 22px; margin: 30px 0 8px; }
+.panel h2:first-child { margin-top: 0; }
+.panel h3 { font-size: 19px; margin: 24px 0 8px; }
+.thesis { font-size: 18px; margin: 0; }
+.idea { margin: 0 0 18px; }
+.idea p { margin: 0; }
+.idea p + p { margin-top: 6px; color: var(--soft); }
+.idea .eg { color: var(--blue); }
+.at { background: none; border: 0; color: var(--soft); font-size: 14px; padding: 4px; font-variant-numeric: tabular-nums; text-decoration: underline; text-underline-offset: 3px; }
+dl { margin: 0; } dt { font-weight: 600; } dd { margin: 0 0 12px; color: var(--soft); }
+details { border-top: 1px solid var(--line); padding: 12px 0; } summary { cursor: pointer; } details p { margin: 8px 0 0; color: var(--green); }
+.lines { list-style: none; margin: 0; padding: 0; }
+.lines button { background: none; border: 0; text-align: left; padding: 7px 10px; margin: 0 -10px; width: calc(100% + 20px); border-radius: 6px; color: var(--soft); }
+.lines button:hover { color: var(--ink); }
+.lines button.on { color: var(--ink); background: #1b1c1f; }
+.edit label { display: block; font-size: 14px; color: var(--soft); margin: 14px 0 4px; }
+.edit textarea { width: 100%; min-height: 70px; field-sizing: content; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; line-height: 1.5; }
+.save { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 14px 0; margin-top: 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.save p { margin: 0; flex: 1; min-width: 180px; color: var(--soft); font-size: 14px; }
+@media (max-width: 900px) {
+  main { padding: 24px 16px 60px; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .two > div:first-child { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <form id="make">
+      <h1>What do you want to understand?</h1>
+      <textarea id="source" aria-label="Article link, article text, or a concept" placeholder="Paste a link, the article's text, or a question like “How does public-key encryption work?” For several articles, paste one link per line."></textarea>
+      <div id="files"></div>
+      <div class="row">
+        <label class="pick">Detail
+          <select id="depth"><option value="">Thorough</option><option value="1">Quick</option></select></label>
+        <label class="pick">Length
+          <select id="minutes"><option value="">As long as it needs</option><option value="3">About 3 min</option><option value="5">About 5 min</option><option value="8">About 8 min</option><option value="10">About 10 min</option></select></label>
+        <label class="pick">AI
+          <select id="engine"><option value="local">On this Mac</option><option value="gemini">Gemini free tier</option></select></label>
+        <label class="pick">Voice <select id="voice"></select></label>
+      </div>
+      <div class="row">
+        <button class="btn main" id="go">Make video</button>
+        <input type="file" id="pick" accept=".pdf,.txt,.md" multiple hidden>
+        <button type="button" class="btn" id="choose">Add PDFs</button>
+      </div>
+      <p class="under" id="about"></p>
+      <div id="keybox" hidden>
+        <p>Gemini needs a free key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Create one at Google AI Studio</a>, then paste it here. It's saved only on this Mac.</p>
+        <div class="row" style="margin:0"><input id="key" type="password" autocomplete="off" aria-label="Gemini key"><button type="button" class="btn" id="savekey">Save key</button></div>
+      </div>
+      <p class="error" id="formerror" role="alert" style="margin-top:12px" hidden></p>
+    </form>
+
+    <section id="queue" hidden><h2>In progress</h2><p class="error" id="offline" role="alert" hidden>The app isn't running. Open Explainer again.</p><div id="jobs"></div></section>
+
+    <section id="library" hidden><h2>Your videos</h2><div class="grid" id="grid"></div></section>
+  </section>
+
+  <section id="watch" hidden>
+    <div class="bar"><button class="btn" id="back">All videos</button><span><a id="notes" download>Download notes</a> &nbsp; <a id="save" download>Download video</a></span></div>
+    <div class="two">
+      <div>
+        <video id="player" controls playsinline><track id="cc" kind="captions" srclang="en" label="English"></video>
+        <h1 id="title"></h1><div id="origin"></div>
+        <ul id="chapters" aria-label="Chapters"></ul>
+      </div>
+      <div>
+        <div role="tablist">
+          <button role="tab" id="t-guide" aria-controls="guide" aria-selected="true">Study guide</button>
+          <button role="tab" id="t-lines" aria-controls="lines" aria-selected="false">Transcript</button>
+          <button role="tab" id="t-edit" aria-controls="edit" aria-selected="false">Edit script</button>
+        </div>
+        <div class="panel" role="tabpanel" id="guide" aria-labelledby="t-guide"></div>
+        <div class="panel" role="tabpanel" id="lines" aria-labelledby="t-lines" hidden></div>
+        <div class="panel edit" role="tabpanel" id="edit" aria-labelledby="t-edit" hidden></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const post = async (path, body, headers = {}) => {
+  const r = await fetch(path, { method: "POST", headers: { "X-Explainer": "1", ...headers }, body: body instanceof Blob ? body : JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "Something went wrong.");
+  return d;
+};
+let state = null, files = [], seen = "", open_ = null;
+
+/* ---- making videos ---- */
+const links = () => { const l = $("source").value.split("\n").map(x => x.trim()).filter(Boolean); return l.every(x => /^https?:\/\/\S+$/.test(x)) ? [...new Set(l)] : ["text"]; };
+function fail(msg) { $("formerror").textContent = msg || ""; $("formerror").hidden = !msg; }
+function describe() {
+  const g = $("engine").value === "gemini", q = !!$("depth").value;
+  $("about").textContent = (q ? "One short scene for each part. " : "An example and a drawing for each part. ") + (g ? "Google may use your text to improve its products, and there's a daily limit."
+    : `Nothing leaves this Mac. A typical article takes about ${q ? "10" : "20 to 30"} minutes to make.`);
+  const n = files.length + links().length;
+  $("go").textContent = n > 1 ? `Make ${n} videos` : "Make video";
+  $("keybox").hidden = !(g && state && !state.gemini);
+}
+function showFiles() {
+  $("files").replaceChildren(...files.map(f => el("div", { className: "file" }, el("span", { textContent: f.name }),
+    el("button", { type: "button", className: "link", textContent: "Remove", ariaLabel: `Remove ${f.name}`, onclick: () => { files = files.filter(x => x !== f); showFiles(); } }))));
+  describe();
+}
+async function upload(list) {
+  fail();
+  for (const f of list) {
+    try { files.push(await post("/api/upload", f, { "X-Name": encodeURIComponent(f.name) })); } catch (e) { fail(`${f.name}: ${e.message}`); }
+  }
+  showFiles();
+}
+$("source").oninput = describe;
+$("choose").onclick = () => $("pick").click();
+$("pick").onchange = async e => { await upload([...e.target.files]); e.target.value = ""; };
+$("make").ondragover = e => { e.preventDefault(); $("make").classList.add("drop"); };
+$("make").ondragleave = () => $("make").classList.remove("drop");
+$("make").ondrop = e => { e.preventDefault(); $("make").classList.remove("drop"); const t = e.dataTransfer;
+  if (t.files.length) return upload([...t.files]);
+  const text = t.getData("text");   // dropping more links adds to the list
+  if (text) { $("source").value = [$("source").value.trim(), text].filter(Boolean).join("\n"); describe(); } };
+$("depth").onchange = () => { localStorage.depth = $("depth").value; describe(); };
+$("engine").onchange = () => { localStorage.engine = $("engine").value; describe(); };
+$("voice").onchange = () => localStorage.voice = $("voice").value;
+$("savekey").onclick = async () => {
+  try { await post("/api/key", { key: $("key").value }); $("key").value = ""; fail(); await refresh(); describe(); } catch (e) { fail(e.message); }
+};
+$("make").onsubmit = async e => {
+  e.preventDefault(); fail();
+  const text = $("source").value.trim();
+  if (!text && !files.length) { fail("Paste a link, some text or a question first."); return $("source").focus(); }
+  if ($("engine").value === "gemini" && !state.gemini) { fail("Add your Gemini key first, or choose “On this Mac”."); return $("key").focus(); }
+  try {
+    await post("/api/make", { text, files: files.map(f => f.file), minutes: $("minutes").value, quick: !!$("depth").value, engine: $("engine").value, voice: $("voice").value, quality: "normal" });
+    $("source").value = ""; files = []; showFiles(); await refresh();
+    $("queue").scrollIntoView({ block: "nearest" });
+  } catch (err) { fail(err.message); }
+};
+const rows = {};   // kept between updates, so buttons don't lose focus
+function row(id) {
+  const act = (path, then) => async () => { await post(path, { id }); await refresh(); then?.(); };
+  const r = { title: el("strong"), stage: el("p", { className: "stage" }), bar: el("i"), error: el("pre"),
+    watch: el("button", { className: "btn main", textContent: "Watch", onclick: async () => { const v = r.video; await post("/api/remove", { id }); location.hash = v; } }),
+    retry: el("button", { className: "btn", textContent: "Try again", onclick: act("/api/retry") }),
+    stop: el("button", { className: "btn", onclick: act("/api/remove") }) };
+  r.track = el("div", { className: "track" }, r.bar);
+  r.box = el("div", { className: "job" }, el("div", { className: "top" }, el("div", {}, r.title, r.stage), el("div", { className: "acts" }, r.watch, r.retry, r.stop)), r.track, r.error);
+  return r;
+}
+function showJobs(jobs) {
+  $("queue").hidden = !jobs.length; $("offline").hidden = true;
+  for (const id in rows) if (!jobs.some(j => j.id === id)) { rows[id].box.remove(); delete rows[id]; }
+  for (const j of jobs) {
+    const r = rows[j.id] ||= row(j.id), on = j.state === "working";
+    if (!r.box.isConnected) $("jobs").append(r.box);
+    r.video = j.finished;
+    r.title.textContent = j.title;
+    r.stage.textContent = { waiting: "Waiting to start", done: "Ready to watch", failed: "This video couldn't be made." }[j.state] || j.stage + (j.detail ? `, ${j.detail[0].toLowerCase() + j.detail.slice(1)}` : "");
+    r.bar.style.width = `${Math.round((j.done || 0) * 100)}%`;
+    r.track.hidden = !on; r.watch.hidden = j.state !== "done"; r.retry.hidden = r.error.hidden = j.state !== "failed";
+    r.error.textContent = j.error || "";
+    r.stop.textContent = on ? "Stop" : j.state === "done" ? "Dismiss" : "Remove"; r.stop.ariaLabel = `${r.stop.textContent} ${j.title}`;
+  }
+}
+function showLibrary(videos) {
+  const key = JSON.stringify(videos);
+  if (key === seen) return;
+  seen = key;
+  $("library").hidden = !videos.length;
+  $("grid").replaceChildren(...videos.map(v => {
+    const pic = el("div", { className: "pic" }, el("img", { src: `/media/${v.id}/thumb.jpg?${v.made}`, alt: "", loading: "lazy" }));
+    if (v.length) pic.append(el("time", { textContent: clock(v.length) }));
+    return el("button", { className: "card", onclick: () => location.hash = v.id }, pic, el("b", { textContent: v.title }));
+  }));
+}
+async function refresh() {
+  try {
+    state = await (await fetch("/api/state")).json();
+    if (!$("voice").options.length) {
+      for (const [id, name] of Object.entries(state.voices)) $("voice").append(el("option", { value: id, textContent: name }));
+      $("voice").value = localStorage.voice in state.voices ? localStorage.voice : "af_heart";
+      $("depth").value = localStorage.depth || "";
+      $("engine").value = localStorage.engine || (state.gemini ? "gemini" : "local");
+      describe();
+    }
+    showJobs(state.jobs); showLibrary(state.videos);
+  } catch { $("offline").hidden = $("queue").hidden = false; }
+}
+
+/* ---- watching ---- */
+const seek = t => { $("player").currentTime = t + 0.05; $("player").play(); };
+async function watch(id) {
+  const r = await fetch(`/api/video/${id}`);
+  if (!r.ok) return location.hash = "";
+  const { board, timeline } = await r.json();
+  open_ = { id, board, timeline };
+  $("home").hidden = true; $("watch").hidden = false;
+  document.title = board.title;
+  const v = `?${Date.now()}`;
+  $("player").src = `/media/${id}/video.mp4${v}`; $("cc").src = `/media/${id}/captions.vtt${v}`;
+  $("player").poster = `/media/${id}/thumb.jpg${v}`;
+  $("save").href = `/media/${id}/video.mp4`; $("save").download = `${id}.mp4`;
+  $("notes").href = `/media/${id}/notes.md`; $("notes").download = `${id}.md`;
+  $("title").textContent = board.title;
+  $("origin").replaceChildren(/^https?:/.test(board.link || "") ? el("a", { href: board.link, target: "_blank", rel: "noopener", textContent: "Read the original article" }) : board.source || "");
+  $("chapters").replaceChildren(...timeline.chapters.map(c => el("li", {}, el("button", { onclick: () => seek(c.t) }, el("span", { textContent: clock(c.t) }), c.name))));
+  guide(board.guide, timeline); transcript(timeline); editor(board);
+  tab("guide"); scrollTo(0, 0);
+}
+function guide(g, tl) {
+  if (!g) return $("guide").replaceChildren(el("p", { textContent: "This video was made before study guides were added." }));
+  const at = Object.fromEntries(tl.chapters.map(c => [c.name, c.t])), out = [];
+  out.push(el("h2", { textContent: "The author's main message" }), el("p", { className: "thesis", textContent: g.thesis }), el("h2", { textContent: "Key ideas" }));
+  for (const s of g.sections) {
+    const h = el("h3", { textContent: s.name + " " });
+    if (s.name in at) h.append(el("button", { className: "at", textContent: clock(at[s.name]), ariaLabel: `Play ${s.name}`, onclick: () => seek(at[s.name]) }));
+    out.push(h, ...s.ideas.map(x => el("div", { className: "idea" }, el("p", { textContent: x.idea }), el("p", { textContent: x.why }),
+      ...(x.example ? [el("p", { className: "eg", textContent: "Example: " + x.example })] : []))));
+  }
+  if (g.terms.length) out.push(el("h2", { textContent: "Terms" }), el("dl", {}, ...g.terms.flatMap(t => [el("dt", { textContent: t.term }), el("dd", { textContent: t.meaning })])));
+  out.push(el("h2", { textContent: "Check yourself" }), ...g.sections.map(s => el("details", {}, el("summary", { textContent: s.check.question }), el("p", { textContent: s.check.answer }))));
+  if (g.left_out.length) out.push(el("h2", { textContent: "In the article, but not in the video" }), el("ul", {}, ...g.left_out.map(x => el("li", { textContent: x }))));
+  $("guide").replaceChildren(...out);
+}
+function transcript(tl) {
+  $("lines").replaceChildren(el("ol", { className: "lines" }, ...tl.lines.map(l => el("li", {}, el("button", { textContent: l.text, onclick: () => seek(l.t) })))));
+}
+$("player").ontimeupdate = () => {
+  if (!open_) return;
+  const t = $("player").currentTime, last = (list) => list.findLastIndex(x => x.t <= t + 0.1);
+  const { chapters, lines } = open_.timeline, c = last(chapters), l = last(lines);
+  [...$("chapters").children].forEach((li, i) => li.firstElementChild.classList.toggle("on", i === c));
+  [...$("lines").querySelectorAll("button")].forEach((b, i) => b.classList.toggle("on", i === l));
+};
+function editor(board) {
+  const out = [el("p", { style: "margin-top:0", textContent: "Change what the narrator says. The drawings stay the same and are timed to the new words." })];
+  board.scenes.forEach((s, i) => {
+    out.push(el("h3", { textContent: s.heading || s.text }));
+    [[null, s, "Opening"], ...(s.items || []).map((x, k) => [k, x, x.label || x.note || x.who || x.input || x.code || x.meaning || x.left])].forEach(([k, x, name]) => {
+      const id = `e${i}-${k}`, t = el("textarea", { id, value: x.say });
+      Object.assign(t.dataset, { scene: i, item: k ?? "", was: x.say });
+      out.push(el("label", { htmlFor: id, textContent: name }), t);
+    });
+  });
+  const msg = el("p", { textContent: "Redrawing takes a few minutes." }), go = el("button", { className: "btn main", textContent: "Save and redraw" });
+  go.onclick = async () => {
+    const edits = [...$("edit").querySelectorAll("textarea")].filter(t => t.value.trim() !== t.dataset.was)
+      .map(t => ({ scene: +t.dataset.scene, item: t.dataset.item === "" ? null : +t.dataset.item, say: t.value }));
+    if (!edits.length) return msg.textContent = "You haven't changed anything yet.";
+    try { await post("/api/script", { id: open_.id, edits }); location.hash = ""; } catch (e) { msg.textContent = e.message; }
+  };
+  $("edit").replaceChildren(...out, el("div", { className: "save" }, msg, go));
+}
+function tab(name) {
+  for (const n of ["guide", "lines", "edit"]) { $(n).hidden = n !== name; $("t-" + n).ariaSelected = n === name; $("t-" + n).tabIndex = n === name ? 0 : -1; }
+}
+["guide", "lines", "edit"].forEach((n, i, all) => {
+  $("t-" + n).onclick = () => tab(n);
+  $("t-" + n).onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const m = all[(i + d + 3) % 3]; tab(m); $("t-" + m).focus(); } };
+});
+$("back").onclick = () => location.hash = "";
+function route() {
+  const id = location.hash.slice(1);
+  if (id) return watch(id);
+  open_ = null; $("player").pause(); $("player").removeAttribute("src");
+  $("watch").hidden = true; $("home").hidden = false; document.title = "Explainer"; refresh();
+}
+addEventListener("hashchange", route);
+route(); refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 1500);
+</script>
+</body>
+</html>
