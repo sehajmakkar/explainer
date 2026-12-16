@@ -128,19 +128,19 @@ So one article is written while the one before it is drawn:
 ```mermaid
 gantt
   title Three articles (not to scale)
-  dateFormat X
-  axisFormat %s
+  dateFormat HH:mm
+  axisFormat %M min
   section First
-  Write and record :0, 10
-  Draw :active, 10, 13
+  Write and record :00:00, 00:10
+  Draw :active, 00:10, 00:13
   section Second
-  Wait :done, 0, 10
-  Write and record :10, 20
-  Draw :active, 20, 23
+  Wait :done, 00:00, 00:10
+  Write and record :00:10, 00:20
+  Draw :active, 00:20, 00:23
   section Third
-  Wait :done, 0, 20
-  Write and record :20, 30
-  Draw :active, 30, 33
+  Wait :done, 00:00, 00:20
+  Write and record :00:20, 00:30
+  Draw :active, 00:30, 00:33
 ```
 
 Messages are one JSON object per line on the process's output, prefixed with `@@`: `{"want": "draw"}`, `{"stage": …}`,
