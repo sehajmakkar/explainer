@@ -85,7 +85,8 @@ you're away.
 ## Limits
 
 The local model is small. Code catches lines that repeat, don't fit the screen or use numbers that aren't in the source,
-but not every mistake. For anything important, compare with the original article.
+but not every mistake. For anything important, compare with the original article. It's
+weakest on questions with no article: asked about softmax, it made up the worked numbers. Use Gemini for those.
 
 ## From the Terminal
 

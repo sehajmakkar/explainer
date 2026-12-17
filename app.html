@@ -184,11 +184,13 @@ let state = null, files = [], seen = "", open_ = null, changing = false;
 
 /* ---- making videos ---- */
 const links = () => { const l = $("source").value.split("\n").map(x => x.trim()).filter(Boolean); return l.every(x => /^https?:\/\/\S+$/.test(x)) ? [...new Set(l)] : ["text"]; };
+const question = () => { const v = $("source").value.trim(); return v && !files.length && links()[0] === "text" && !v.includes("\n") && v.split(/\s+/).length <= 40; };
 function fail(msg) { $("formerror").textContent = msg || ""; $("formerror").hidden = !msg; }
 function describe() {
   const g = $("engine").value === "gemini", v = $("voice").value.startsWith("gemini:"), q = !!$("depth").value;
   $("about").textContent = (q ? "One short scene for each part. " : "An example and a drawing for each part. ") + (g || v ? `${g ? "Your text" : "The narration"} goes to Google, which may use it to improve its products, and there's a daily limit.`
-    : `Nothing leaves this Mac. A typical article takes about ${q ? "10" : "20 to 30"} minutes to make.`);
+    : `Nothing leaves this Mac. A typical article takes about ${q ? "10" : "20 to 30"} minutes to make.`)
+    + (!g && question() ? " The AI on this Mac can get facts and numbers wrong when it has no article to work from. For questions, choose Gemini or paste an article about it." : "");
   const n = files.length + links().length;
   $("go").textContent = n > 1 ? `Make ${n} videos` : "Make video";
   const on = (g || v) && state;
