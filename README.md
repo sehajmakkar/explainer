@@ -53,7 +53,8 @@ The app must stay in this folder, next to the other files. `Explainer.command` o
 | Model | Qwen3.5 9B through Ollama | Gemini Flash, then Flash-Lite if Flash is unavailable |
 
 For Gemini, choose it under AI or Voice and paste a key from https://aistudio.google.com/apikey. Don't turn on billing in that
-Google project if you want it to stay free. This path has only been tested with a stand-in, not with a real key.
+Google project if you want it to stay free. The voices have been used with a real key, but
+script writing has only been tested with a stand-in.
 
 ### Voices
 

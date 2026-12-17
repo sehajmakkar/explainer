@@ -110,7 +110,8 @@ need to know when each line starts, and the reply doesn't say.
 So `split()` finds the pauses in the recording and pairs them, in order, with the punctuation in the text. It picks the
 pairing where each stretch of speech lasts about as long as its words should. If no pairing fits, it asks again for
 smaller pieces. Tested on Kokoro speech joined with random pauses: with the long pauses we ask Gemini for, all 1,940 lines
-were cut correctly, and with short, natural ones, 97% were.
+were cut correctly, and with short, natural ones, 97% were. In the first real Gemini recording, a 3-minute video, a speech
+recognizer found all 33 lines in the right place.
 
 A video never mixes narrators. If Gemini can't finish, Kokoro records everything, and what Gemini did record is kept for
 the next try.
@@ -188,5 +189,5 @@ videos/some-article/
 
 ## Not tested yet
 
-- Gemini with a real key (only with a stand-in that returns random valid answers)
+- Writing scripts with Gemini and a real key (only with a stand-in that returns random valid answers)
 - Other Macs, and Macs with less than 16 GB
