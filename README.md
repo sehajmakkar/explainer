@@ -52,8 +52,19 @@ The app must stay in this folder, next to the other files. `Explainer.command` o
 | Privacy | Nothing leaves your Mac | Google may use your text to improve its products |
 | Model | Qwen3.5 9B through Ollama | Gemini Flash, then Flash-Lite if Flash is unavailable |
 
-For Gemini, choose it under AI and paste a key from https://aistudio.google.com/apikey. Don't turn on billing in that
+For Gemini, choose it under AI or Voice and paste a key from https://aistudio.google.com/apikey. Don't turn on billing in that
 Google project if you want it to stay free. This path has only been tested with a stand-in, not with a real key.
+
+### Voices
+
+- **Gemini** (Achird, Sulafat, Sadaltager, Puck): told to speak like a teacher explaining to a friend. It records a whole
+  section at a time, so the sentences flow. The narration is sent to Google, and the free tier has a daily limit. If it
+  runs out, the video uses Heart instead and tells you.
+- **On this Mac** (Heart, Michael, Emma, George): free without limits and private, but plainer, because each line is
+  recorded separately and the voice can't be told how to speak.
+
+You can pick the AI and the voice separately. To change a finished video's voice, open **Edit script**, choose another
+voice, then **Save and redraw**.
 
 ![A video with its chapters and study guide](docs/images/watch.png)
 

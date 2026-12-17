@@ -10,7 +10,7 @@ flowchart LR
     Page <-->|localhost:8765| Server
     Server -->|one process per video| Job["explain.py"]
     Job --> Writer["writer.py<br/>script"]
-    Job --> Voice["Kokoro<br/>voice"]
+    Job --> Voice["voice.py<br/>Kokoro"]
     Job --> Scenes["scenes.py + look.py<br/>Manim drawings"]
     Job --> FF["ffmpeg"]
     FF --> Files[("videos/")]
@@ -18,6 +18,7 @@ flowchart LR
     Writer --> Qwen["Ollama<br/>Qwen3.5 9B"]
   end
   Writer -.->|only if you choose it| Gemini["Gemini API"]
+  Voice -.->|only if you choose it| Gemini
 ```
 
 | File | What it does |
@@ -27,6 +28,7 @@ flowchart LR
 | `app.html` | The whole interface in one file |
 | `explain.py` | Makes one video: reads, calls the AI, records, draws, joins. Also the command line tool |
 | `writer.py` | Turns the article into a storyboard |
+| `voice.py` | Narration, with Kokoro on the Mac or Gemini's voices |
 | `scenes.py` | Draws one scene, timed to its recording |
 | `look.py` | Fonts, colors, text and 31 hand-drawn pictures |
 
@@ -37,7 +39,7 @@ sequenceDiagram
   participant E as explain.py
   participant W as writer.py
   participant Q as Qwen
-  participant K as Kokoro
+  participant K as voice.py
   participant M as Manim
   E->>E: Fetch the page, keep its headings
   E->>W: Article
@@ -78,7 +80,7 @@ get animation code wrong, but they can fill in a form. A scene looks like this:
 }
 ```
 
-Every item has its own `say` line and its own recording. A drawing appears when its line starts, so picture and voice
+Every item has its own `say` line and its own piece of audio. A drawing appears when its line starts, so picture and voice
 can't drift apart.
 
 ### Passage by passage
@@ -98,6 +100,20 @@ isn't in the source. `repair()` sends only those lines back. Rewriting whole sec
 `clean()` then replaces scenes that would mislead, such as a chart with invented numbers.
 
 If a scene fails to draw, its words are shown as plain text and the error goes to `errors.log`, so the video still finishes.
+
+### The voice
+
+Kokoro records one line at a time, so each line's length is known exactly. Gemini records up to about 1,400 characters of
+a section in one request, because a voice that sees the next sentence sounds like it's going somewhere. But the drawings
+need to know when each line starts, and the reply doesn't say.
+
+So `split()` finds the pauses in the recording and pairs them, in order, with the punctuation in the text. It picks the
+pairing where each stretch of speech lasts about as long as its words should. If no pairing fits, it asks again for
+smaller pieces. Tested on Kokoro speech joined with random pauses: with the long pauses we ask Gemini for, all 1,940 lines
+were cut correctly, and with short, natural ones, 97% were.
+
+A video never mixes narrators. If Gemini can't finish, Kokoro records everything, and what Gemini did record is kept for
+the next try.
 
 ## The queue
 
