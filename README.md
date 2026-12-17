@@ -64,7 +64,7 @@ script writing has only been tested with a stand-in.
 - **On this Mac** (Heart, Michael, Emma, George): free without limits and private, but plainer, because each line is
   recorded separately and the voice can't be told how to speak.
 
-You can pick the AI and the voice separately. To change a finished video's voice, open **Edit script**, choose another
+Achird is the default once you've added a key, and Heart before that. You can pick the AI and the voice separately. To change a finished video's voice, open **Edit script**, choose another
 voice, then **Save and redraw**.
 
 ![A video with its chapters and study guide](docs/images/watch.png)
