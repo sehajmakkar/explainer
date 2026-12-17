@@ -100,3 +100,7 @@ weakest on questions with no article: asked about softmax, it made up the worked
 
 The last one redraws a video after you edit its script. Run `./explain --help` for the voice, quality and model options.
 Each video's folder in `videos/` holds `video.mp4`, `notes.md`, `storyboard.json` and `captions.srt`.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it.
