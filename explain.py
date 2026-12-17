@@ -7,7 +7,6 @@
 """
 import argparse
 import concurrent.futures as cf
-import hashlib
 import json
 import os
 import queue
@@ -23,7 +22,8 @@ import urllib.request
 import warnings
 from pathlib import Path
 
-from writer import lines_of, words_in, write_storyboard
+from voice import VoiceUnavailable, narrator
+from writer import words_in, write_storyboard
 
 warnings.filterwarnings("ignore")
 HERE = Path(__file__).resolve().parent
@@ -164,33 +164,6 @@ class Local:
 
 
 # ------------------------------------------------------------------ voice --
-class Voice:
-    def __init__(self, voice, speed, cache, threads=4):
-        import onnxruntime as ort
-        from kokoro_onnx import Kokoro
-        o = ort.SessionOptions()
-        o.intra_op_num_threads = threads   # by default it takes every fast core and the Mac lags
-        o.add_session_config_entry("session.intra_op.allow_spinning", "0")
-        net = ort.InferenceSession(str(HERE / "models/kokoro-v1.0.onnx"), o, providers=["CPUExecutionProvider"])
-        self.k = Kokoro.from_session(net, str(HERE / "models/voices-v1.0.bin"))
-        if voice not in self.k.get_voices():
-            sys.exit(f"Unknown voice '{voice}'. Options: {', '.join(v for v in self.k.get_voices() if v[0] in 'ab')}")
-        self.voice, self.speed, self.cache = voice, speed, cache
-        cache.mkdir(parents=True, exist_ok=True)
-
-    def line(self, text):
-        import soundfile as sf
-        spoken = re.sub(r"[*_`#$\\]", "", text).replace("—", ", ").strip()
-        f = self.cache / (hashlib.sha1(f"{self.voice}{self.speed}{spoken}".encode()).hexdigest()[:16] + ".wav")
-        if not f.exists():
-            lang = "en-gb" if self.voice[0] == "b" else "en-us"
-            audio, rate = self.k.create(spoken, voice=self.voice, speed=self.speed, lang=lang)
-            part = f.with_name(f"{os.getpid()}-{f.name}")   # another video may be recording too
-            sf.write(part, audio, rate)
-            part.replace(f)
-        return {"text": text, "wav": str(f), "dur": sf.info(str(f)).duration}
-
-
 class Recorder:
     """Records each part as soon as it's written. The model uses the graphics chip and the voice the processor,
     so this costs almost no extra time. make_video then finds the recordings ready."""
@@ -201,11 +174,9 @@ class Recorder:
 
     def run(self, *voice):
         try:
-            v = Voice(*voice)
+            v = narrator(*voice)
             while (scenes := self.todo.get()) is not None:
-                for s in scenes:
-                    for l in lines_of(s):
-                        v.line(l)
+                v.record(scenes)
         except (Exception, SystemExit):
             pass   # make_video records whatever is missing, and reports the error if it happens again
 
@@ -250,7 +221,7 @@ def study_notes(board, chapters):
     g, at = board.get("guide") or {}, {c["name"]: clock(c["t"])[3:8] for c in chapters}
     md = [f"# {board['title']}", f"Source: {board['source']}"]
     if g:
-        md += ["## The author's main message", g["thesis"], "## Key ideas"]
+        md += ["## The main message", g["thesis"], "## Key ideas"]
         for s in g["sections"]:
             md.append(f"### {s['name']} ({at.get(s['name'], '')})")
             for x in s["ideas"]:
@@ -274,12 +245,15 @@ def make_video(board, out, quality, voice, speed, workers):
 
     say("3/4  Recording the narration")
     progress("Recording the voice", 0.62)
-    v = Voice(voice, speed, HERE / ".cache/voice")
-    spoken = []
-    for i, s in enumerate(scenes):
-        spoken.append([v.line(l) for l in lines_of(s)])
-        progress("Recording the voice", 0.62 + 0.08 * (i + 1) / len(scenes))
-
+    board.pop("notice", None)
+    tick = lambda done: progress("Recording the voice", 0.62 + 0.08 * done)
+    try:
+        spoken = narrator(voice, speed).record(scenes, tick)
+    except VoiceUnavailable as e:   # one narrator throughout, never a mix. What Gemini did record is kept for next time
+        board["notice"] = f"{e}, so this video uses Heart. To try again later, open Edit script and choose Save and redraw."
+        say(f"   {board['notice']}")
+        spoken = narrator("af_heart", speed).record(scenes, tick)
+    (out / "storyboard.json").write_text(json.dumps(board, indent=2, ensure_ascii=False))
     say(f"4/4  Drawing {len(scenes)} scenes")
     clips, done = [None] * len(scenes), 0
     with cf.ThreadPoolExecutor(workers) as pool:
@@ -370,7 +344,7 @@ def main():
     ap.add_argument("--model", help="use a specific Gemini or Ollama model")
     ap.add_argument("--quick", action="store_true", help="faster to make, covers only the most important ideas")
     ap.add_argument("--quality", choices=SIZES, default="normal")
-    ap.add_argument("--voice", help="af_heart (default), am_michael, bf_emma or bm_george")
+    ap.add_argument("--voice", help="af_heart (default), am_michael, bf_emma, bm_george, or gemini:NAME such as gemini:Achird")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--workers", type=int, default=3, help="scenes to draw at once")
     ap.add_argument("--script-only", action="store_true", help="write the storyboard and stop")
@@ -400,7 +374,7 @@ def main():
         try:
             ai = pick_engine(a.engine, a.model)
             say(f"2/4  Writing the script ({ai.name})")
-            recorder = None if a.script_only else Recorder(a.voice or "af_heart", a.speed, HERE / ".cache/voice", 2)
+            recorder = None if a.script_only else Recorder(a.voice or "af_heart", a.speed, 2)
             try:
                 board = write_storyboard(ai, title, text, a.minutes, a.topic, say, progress, a.quick, recorder.todo.put if recorder else None)
             finally:

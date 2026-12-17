@@ -173,7 +173,7 @@ def clean(sc, known, fallback, log):
     kind = sc["type"]
     as_list = lambda key: {"type": "points", "heading": sc["heading"], "say": sc["say"],
                            "items": [{"label": i[key], "icon": "none", "say": i["say"]} for i in items]}
-    if kind == "bars" and not all(abs(float(i["value"])) in known for i in items):
+    if kind == "bars" and known is not None and not all(abs(float(i["value"])) in known for i in items):
         log(f"   '{sc['heading']}' used numbers that aren't in the source, so it's drawn as a list instead")
         return as_list("label")
     if kind == "graph" and len({i["shape"] for i in items}) < len(items):   # the curves would overlap
@@ -181,7 +181,7 @@ def clean(sc, known, fallback, log):
     if kind == "formula" and (len(sc["latex"]) > 90 or re.search(r"\n|==|;|\bconst\b|\bassert\b|\w\.\w+\(", sc["latex"])):
         return as_list("meaning")
     if kind == "proportion":
-        ok = {float(sc["total"]), float(sc["highlighted"])} <= known | {100.0}
+        ok = known is None or {float(sc["total"]), float(sc["highlighted"])} <= known | {100.0}
         if not ok or not 0 < sc["highlighted"] <= sc["total"] <= 100:
             return {"type": "statement", "text": sc["label"], "emphasis": "", "say": sc["say"]}
     if kind == "cycle" and len(items) < 2 or kind == "map" and len(items) < 3:
@@ -607,7 +607,7 @@ def write_storyboard(ai, title, text, minutes, topic, log=print, progress=lambda
     plan = plan_lesson(ai, title, topic, ideas, minutes, log, quick)
     secs = plan["sections"]
     known = None if topic else numbers_in(text)
-    diagrams = {k: v for k, v in DIAGRAMS.items() if not (topic and k in ("bars", "proportion"))}
+    diagrams = {k: v for k, v in DIAGRAMS.items() if not (topic and not ai.checks_facts and k in ("bars", "proportion"))}
     scenes = [{"type": "title", "heading": plan["title"], "say": plan["hook"], "section": "Intro"}]
     outline = "\n".join(f"{i + 1}. {s['name']}: {s['question']}" for i, s in enumerate(secs))
     per = int(SECTION_MIN * WPM * (0.8 if quick else 1))
@@ -656,7 +656,7 @@ def write_storyboard(ai, title, text, minutes, topic, log=print, progress=lambda
             if len(notes) < 2:   # a second draft costs a minute or more on the local model
                 break
         for s, g in zip(part, best[1]):
-            kept = [c for c in (clean(x, known or set(), s["name"], log) for x in (g["example"], *g["explain"])) if c]
+            kept = [c for c in (clean(x, known, s["name"], log) for x in (g["example"], *g["explain"])) if c]
             for c in kept:
                 c["section"] = s["name"]
             scenes += kept

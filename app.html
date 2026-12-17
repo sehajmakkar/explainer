@@ -135,9 +135,9 @@ details { border-top: 1px solid var(--line); padding: 12px 0; } summary { cursor
         <input type="file" id="pick" accept=".pdf,.txt,.md" multiple hidden>
         <button type="button" class="btn" id="choose">Add PDFs</button>
       </div>
-      <p class="under" id="about"></p>
+      <p class="under"><span id="about"></span> <button type="button" class="link" id="newkey" hidden>Change Gemini key</button></p>
       <div id="keybox" hidden>
-        <p>Gemini needs a free key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Create one at Google AI Studio</a>, then paste it here. It's saved only on this Mac.</p>
+        <p>Gemini needs a free key, for its AI and its voices. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Create one at Google AI Studio</a>, then paste it here. It's saved only on this Mac.</p>
         <div class="row" style="margin:0"><input id="key" type="password" autocomplete="off" aria-label="Gemini key"><button type="button" class="btn" id="savekey">Save key</button></div>
       </div>
       <p class="error" id="formerror" role="alert" style="margin-top:12px" hidden></p>
@@ -153,7 +153,7 @@ details { border-top: 1px solid var(--line); padding: 12px 0; } summary { cursor
     <div class="two">
       <div>
         <video id="player" controls playsinline><track id="cc" kind="captions" srclang="en" label="English"></video>
-        <h1 id="title"></h1><div id="origin"></div>
+        <h1 id="title"></h1><div id="origin"></div><p class="error" id="notice" hidden></p>
         <ul id="chapters" aria-label="Chapters"></ul>
       </div>
       <div>
@@ -180,18 +180,20 @@ const post = async (path, body, headers = {}) => {
   if (!r.ok) throw new Error(d.error || "Something went wrong.");
   return d;
 };
-let state = null, files = [], seen = "", open_ = null;
+let state = null, files = [], seen = "", open_ = null, changing = false;
 
 /* ---- making videos ---- */
 const links = () => { const l = $("source").value.split("\n").map(x => x.trim()).filter(Boolean); return l.every(x => /^https?:\/\/\S+$/.test(x)) ? [...new Set(l)] : ["text"]; };
 function fail(msg) { $("formerror").textContent = msg || ""; $("formerror").hidden = !msg; }
 function describe() {
-  const g = $("engine").value === "gemini", q = !!$("depth").value;
-  $("about").textContent = (q ? "One short scene for each part. " : "An example and a drawing for each part. ") + (g ? "Google may use your text to improve its products, and there's a daily limit."
+  const g = $("engine").value === "gemini", v = $("voice").value.startsWith("gemini:"), q = !!$("depth").value;
+  $("about").textContent = (q ? "One short scene for each part. " : "An example and a drawing for each part. ") + (g || v ? `${g ? "Your text" : "The narration"} goes to Google, which may use it to improve its products, and there's a daily limit.`
     : `Nothing leaves this Mac. A typical article takes about ${q ? "10" : "20 to 30"} minutes to make.`);
   const n = files.length + links().length;
   $("go").textContent = n > 1 ? `Make ${n} videos` : "Make video";
-  $("keybox").hidden = !(g && state && !state.gemini);
+  const on = (g || v) && state;
+  $("keybox").hidden = !(on && (!state.gemini || changing));
+  $("newkey").hidden = !(on && state.gemini && !changing);
 }
 function showFiles() {
   $("files").replaceChildren(...files.map(f => el("div", { className: "file" }, el("span", { textContent: f.name }),
@@ -216,15 +218,17 @@ $("make").ondrop = e => { e.preventDefault(); $("make").classList.remove("drop")
   if (text) { $("source").value = [$("source").value.trim(), text].filter(Boolean).join("\n"); describe(); } };
 $("depth").onchange = () => { localStorage.depth = $("depth").value; describe(); };
 $("engine").onchange = () => { localStorage.engine = $("engine").value; describe(); };
-$("voice").onchange = () => localStorage.voice = $("voice").value;
+$("voice").onchange = () => { localStorage.voice = $("voice").value; describe(); };
+$("newkey").onclick = () => { changing = true; describe(); $("key").focus(); };
+$("key").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("savekey").click(); } };
 $("savekey").onclick = async () => {
-  try { await post("/api/key", { key: $("key").value }); $("key").value = ""; fail(); await refresh(); describe(); } catch (e) { fail(e.message); }
+  try { await post("/api/key", { key: $("key").value }); $("key").value = ""; changing = false; fail(); await refresh(); describe(); } catch (e) { fail(e.message); }
 };
 $("make").onsubmit = async e => {
   e.preventDefault(); fail();
   const text = $("source").value.trim();
   if (!text && !files.length) { fail("Paste a link, some text or a question first."); return $("source").focus(); }
-  if ($("engine").value === "gemini" && !state.gemini) { fail("Add your Gemini key first, or choose “On this Mac”."); return $("key").focus(); }
+  if (!$("keybox").hidden && !state.gemini) { fail("Add your Gemini key first, or choose an AI and a voice that run on this Mac."); return $("key").focus(); }
   try {
     await post("/api/make", { text, files: files.map(f => f.file), minutes: $("minutes").value, quick: !!$("depth").value, engine: $("engine").value, voice: $("voice").value, quality: "normal" });
     $("source").value = ""; files = []; showFiles(); await refresh();
@@ -268,11 +272,15 @@ function showLibrary(videos) {
     return el("button", { className: "card", onclick: () => location.hash = v.id }, pic, el("b", { textContent: v.title }));
   }));
 }
+function voices(box) {   // Gemini's sound like someone explaining; the others are simpler but need no internet
+  for (const [label, gem] of [["Gemini, more natural", true], ["On this Mac", false]])
+    box.append(el("optgroup", { label }, ...Object.entries(state.voices).filter(([id]) => id.startsWith("gemini:") === gem).map(([value, textContent]) => el("option", { value, textContent }))));
+}
 async function refresh() {
   try {
     state = await (await fetch("/api/state")).json();
     if (!$("voice").options.length) {
-      for (const [id, name] of Object.entries(state.voices)) $("voice").append(el("option", { value: id, textContent: name }));
+      voices($("voice"));
       $("voice").value = localStorage.voice in state.voices ? localStorage.voice : "af_heart";
       $("depth").value = localStorage.depth || "";
       $("engine").value = localStorage.engine || (state.gemini ? "gemini" : "local");
@@ -289,6 +297,7 @@ async function watch(id) {
   if (!r.ok) return location.hash = "";
   const { board, timeline } = await r.json();
   open_ = { id, board, timeline };
+  if (!state) await refresh();
   $("home").hidden = true; $("watch").hidden = false;
   document.title = board.title;
   const v = `?${Date.now()}`;
@@ -298,6 +307,7 @@ async function watch(id) {
   $("notes").href = `/media/${id}/notes.md`; $("notes").download = `${id}.md`;
   $("title").textContent = board.title;
   $("origin").replaceChildren(/^https?:/.test(board.link || "") ? el("a", { href: board.link, target: "_blank", rel: "noopener", textContent: "Read the original article" }) : board.source || "");
+  $("notice").textContent = board.notice || ""; $("notice").hidden = !board.notice;
   $("chapters").replaceChildren(...timeline.chapters.map(c => el("li", {}, el("button", { onclick: () => seek(c.t) }, el("span", { textContent: clock(c.t) }), c.name))));
   guide(board.guide, timeline); transcript(timeline); editor(board);
   tab("guide"); scrollTo(0, 0);
@@ -305,7 +315,7 @@ async function watch(id) {
 function guide(g, tl) {
   if (!g) return $("guide").replaceChildren(el("p", { textContent: "This video was made before study guides were added." }));
   const at = Object.fromEntries(tl.chapters.map(c => [c.name, c.t])), out = [];
-  out.push(el("h2", { textContent: "The author's main message" }), el("p", { className: "thesis", textContent: g.thesis }), el("h2", { textContent: "Key ideas" }));
+  out.push(el("h2", { textContent: "The main message" }), el("p", { className: "thesis", textContent: g.thesis }), el("h2", { textContent: "Key ideas" }));
   for (const s of g.sections) {
     const h = el("h3", { textContent: s.name + " " });
     if (s.name in at) h.append(el("button", { className: "at", textContent: clock(at[s.name]), ariaLabel: `Play ${s.name}`, onclick: () => seek(at[s.name]) }));
@@ -328,7 +338,9 @@ $("player").ontimeupdate = () => {
   [...$("lines").querySelectorAll("button")].forEach((b, i) => b.classList.toggle("on", i === l));
 };
 function editor(board) {
-  const out = [el("p", { style: "margin-top:0", textContent: "Change what the narrator says. The drawings stay the same and are timed to the new words." })];
+  const out = [el("p", { style: "margin-top:0", textContent: "Change what the narrator says, or who says it. The drawings stay the same and are timed to the new words." })];
+  const who = el("select", { ariaLabel: "Voice" }); voices(who); who.value = board.voice in state.voices ? board.voice : "af_heart";
+  out.push(el("label", { className: "pick" }, "Voice ", who));
   board.scenes.forEach((s, i) => {
     out.push(el("h3", { textContent: s.heading || s.text }));
     [[null, s, "Opening"], ...(s.items || []).map((x, k) => [k, x, x.label || x.note || x.who || x.input || x.code || x.meaning || x.left])].forEach(([k, x, name]) => {
@@ -341,8 +353,8 @@ function editor(board) {
   go.onclick = async () => {
     const edits = [...$("edit").querySelectorAll("textarea")].filter(t => t.value.trim() !== t.dataset.was)
       .map(t => ({ scene: +t.dataset.scene, item: t.dataset.item === "" ? null : +t.dataset.item, say: t.value }));
-    if (!edits.length) return msg.textContent = "You haven't changed anything yet.";
-    try { await post("/api/script", { id: open_.id, edits }); location.hash = ""; } catch (e) { msg.textContent = e.message; }
+    if (!edits.length && who.value === board.voice && !board.notice) return msg.textContent = "You haven't changed anything yet.";
+    try { await post("/api/script", { id: open_.id, edits, voice: who.value }); location.hash = ""; } catch (e) { msg.textContent = e.message; }
   };
   $("edit").replaceChildren(...out, el("div", { className: "save" }, msg, go));
 }

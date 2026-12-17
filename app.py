@@ -19,10 +19,12 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from voice import GEMINI, KOKORO
+
 HERE = Path(__file__).resolve().parent
 VIDEOS, INBOX, ENV = HERE / "videos", HERE / ".cache/inbox", HERE / ".env"
 PORT = int(os.environ.get("PORT", 8765))
-VOICES = {"af_heart": "Heart (US, warm)", "am_michael": "Michael (US)", "bf_emma": "Emma (UK)", "bm_george": "George (UK)"}
+VOICES = {**GEMINI, **KOKORO}
 MAX_BODY = 60 * 1024 * 1024
 QUEUE = HERE / ".cache/queue.json"
 ACTIVE = 3                                       # videos in progress at once; the rest wait
@@ -246,6 +248,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def post_make(self, d):
         engine, voice, quality = d.get("engine"), d.get("voice"), d.get("quality")
+        if (engine == "gemini" or voice in GEMINI) and not gemini_key():
+            return self.reply({"error": "Add your Gemini key first."}, 400)
         if engine not in ("local", "gemini") or voice not in VOICES or quality not in ("draft", "normal", "high"):
             return self.reply({"error": "Unknown option"}, 400)
         args = ["--engine", engine, "--voice", voice, "--quality", quality]
@@ -276,7 +280,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.reply({"added": len(todo)})
 
     def post_script(self, d):
-        """Save edited narration and draw the video again."""
+        """Save edited narration, or another voice, and draw the video again."""
         folder = self.folder(d["id"])
         if not folder:
             return self.reply({"error": "Not found"}, 404)
@@ -289,6 +293,8 @@ class Handler(BaseHTTPRequestHandler):
             t = s if e["item"] is None else s["items"][int(e["item"])]
             if str(e["say"]).strip():
                 t["say"] = str(e["say"]).strip()
+        if d.get("voice") in VOICES:
+            b["voice"] = d["voice"]
         f.write_text(json.dumps(b, indent=2, ensure_ascii=False))
         add(b["title"], [], folder.name)
         return self.reply({"ok": True})
