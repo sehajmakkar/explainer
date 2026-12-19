@@ -93,7 +93,13 @@ def quiet_gaps(audio, rate):
 
 
 def split(audio, rate, lines):
-    """Cut one recording into its lines. None if it doesn't fit the text.
+    """Cut one recording into its lines. None if it doesn't fit the text."""
+    got = spans(audio, rate, lines)
+    return got and [audio[max(0, int((a - 0.06) * rate)):int((b + 0.1) * rate)] for a, b in got]
+
+
+def spans(audio, rate, lines):
+    """When each piece of text is spoken, as (start, end) in seconds. None if the recording doesn't fit the text.
 
     Pauses come at punctuation, so this pairs the pauses with the punctuation in order, choosing the pairing where
     each stretch of speech lasts about as long as its words should. Every line's end must get a pause."""
@@ -138,7 +144,7 @@ def split(audio, rate, lines):
         at = best[at][1]
     starts = [talk[0]] + [b for _, b in reversed(cuts)]
     stops = [a for a, _ in reversed(cuts)] + [talk[-1]]
-    return [audio[max(0, int((a - 0.06) * rate)):int((b + 0.1) * rate)] for a, b in zip(starts, stops)]
+    return list(zip(starts, stops))
 
 
 class Gemini:

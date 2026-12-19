@@ -19,6 +19,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from director import SIGN_IN, signed_in
 from voice import GEMINI, KOKORO
 
 HERE = Path(__file__).resolve().parent
@@ -28,8 +29,9 @@ VOICES = {**GEMINI, **KOKORO}
 MAX_BODY = 60 * 1024 * 1024
 QUEUE = HERE / ".cache/queue.json"
 ACTIVE = 3                                       # videos in progress at once; the rest wait
-SLOTS = {"local": 1, "gemini": 3, "draw": 1}     # how many may be in each heavy stage at once
-IN_LINE = {"local": "Waiting for the AI to be free", "gemini": "Waiting for the AI to be free", "draw": "Script written, waiting to be drawn"}
+SLOTS = {"local": 1, "gemini": 3, "claude": 2, "draw": 1}     # how many may be in each heavy stage at once
+IN_LINE = {"local": "Waiting for the AI to be free", "gemini": "Waiting for the AI to be free",
+           "claude": "Waiting for Claude to be free", "draw": "Script written, waiting to be drawn"}
 lock = threading.RLock()
 jobs = []                    # oldest first. state: waiting, working, done or failed
 
@@ -250,9 +252,12 @@ class Handler(BaseHTTPRequestHandler):
         engine, voice, quality = d.get("engine"), d.get("voice"), d.get("quality")
         if (engine == "gemini" or voice in GEMINI) and not gemini_key():
             return self.reply({"error": "Add your Gemini key first."}, 400)
-        if engine not in ("local", "gemini") or voice not in VOICES or quality not in ("draft", "normal", "high"):
+        if engine not in ("local", "gemini", "claude-opus", "claude-sonnet") or voice not in VOICES or quality not in ("draft", "normal", "high"):
             return self.reply({"error": "Unknown option"}, 400)
-        args = ["--engine", engine, "--voice", voice, "--quality", quality]
+        engine, _, model = engine.partition("-")
+        if model and not signed_in():
+            return self.reply({"error": SIGN_IN}, 400)
+        args = ["--engine", engine, *(["--model", model] if model else []), "--voice", voice, "--quality", quality]
         if d.get("quick"):
             args.append("--quick")
         if d.get("minutes"):

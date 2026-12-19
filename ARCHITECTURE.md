@@ -16,7 +16,10 @@ flowchart LR
     FF --> Files[("videos/")]
     Files --> Server
     Writer --> Qwen["Ollama<br/>Qwen3.5 9B"]
+    Job --> Director["director.py + DIRECTING.md"]
+    Director --> CC["Claude Code<br/>signed in to your plan"]
   end
+  CC -.->|only if you choose it| Claude["Claude"]
   Writer -.->|only if you choose it| Gemini["Gemini API"]
   Voice -.->|only if you choose it| Gemini
 ```
@@ -27,9 +30,13 @@ flowchart LR
 | `app.py` | Serves the page and the videos, and runs the queue. Python standard library only |
 | `app.html` | The whole interface in one file |
 | `explain.py` | Makes one video: reads, calls the AI, records, draws, joins. Also the command line tool |
-| `writer.py` | Turns the article into a storyboard |
+| `writer.py` | Turns the article into a storyboard, with Qwen or Gemini |
+| `director.py` | Turns the article into a storyboard, with Claude through Claude Code |
+| `DIRECTING.md` | The instructions Claude follows, in the app and in a chat |
+| `check.py` | Finds mistakes in a storyboard and pictures every line, without making the video |
 | `voice.py` | Narration, with Kokoro on the Mac or Gemini's voices |
 | `scenes.py` | Draws one scene, timed to its recording |
+| `stage.py` | The free-form scene Claude uses |
 | `look.py` | Fonts, colors, text and 31 hand-drawn pictures |
 
 ## Making one video
@@ -187,7 +194,23 @@ videos/some-article/
   thumb.jpg
 ```
 
+## Claude's path
+
+Qwen and Gemini fill in forms for 18 kinds of scene. Claude instead gets a stage: 21 kinds of simple things (boxes, rings, trees, rows,
+files, arrows) and 14 actions (add, move, send, mark, merge, count and so on). It's still data, not code, so a script can't
+run anything.
+
+1. `director.py` sends `DIRECTING.md` and the article in one request. Claude Code runs with no tools, no settings, an empty folder
+   and no API keys in its environment.
+2. `check.py` draws the end of every line without animation, in about 5 seconds. It reports words that aren't in the line, things that
+   don't exist, overlaps, anything off the screen, and more than 5 seconds without a change.
+3. If there are mistakes, a second request sends only the faulty scenes back.
+4. Each action names the words it happens on. `stage.py` finds those words in the recording by matching its pauses to the line's
+   punctuation, and estimates by length between pauses.
+
 ## Not tested yet
+
+- Claude from the app with a real sign-in (only with a stand-in that returns a real storyboard)
 
 - Writing scripts with Gemini and a real key (only with a stand-in that returns random valid answers)
 - Other Macs, and Macs with less than 16 GB

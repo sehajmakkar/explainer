@@ -28,7 +28,7 @@ ollama serve & sleep 3; ollama pull qwen3.5:9b
 mac/build.sh
 ```
 
-You can skip the second command if you'll only use Gemini.
+You can skip the second command if you'll only use Claude or Gemini.
 
 ## Using it
 
@@ -46,11 +46,30 @@ The app must stay in this folder, next to the other files. `Explainer.command` o
 
 ## Choosing the AI
 
-| | On this Mac | Gemini free tier |
-|---|---|---|
-| Cost | Free | Free, with a daily limit |
-| Privacy | Nothing leaves your Mac | Google may use your text to improve its products |
-| Model | Qwen3.5 9B through Ollama | Gemini Flash, then Flash-Lite if Flash is unavailable |
+| | Claude, your plan | On this Mac | Gemini free tier |
+|---|---|---|---|
+| Drawings | Invented for each article, timed to the words | 18 fixed kinds of scene | The same 18 |
+| Cost | No extra charge, but it uses your plan's limits | Free | Free, with a daily limit |
+| Privacy | Your text goes to Anthropic | Nothing leaves your Mac | Google may use your text to improve its products |
+| Model | Opus 5.5 or Sonnet 5.5 through Claude Code | Qwen3.5 9B through Ollama | Gemini Flash, then Flash-Lite if Flash is unavailable |
+
+### Claude
+
+Claude writes the script and decides what moves on which words. Recording and drawing still happen on your Mac. There are two ways in,
+and neither uses an API key:
+
+- **From the app:** install [Claude Code](https://claude.com/claude-code), sign in once with the command below, then choose Claude under AI.
+- **From a Claude Code chat** opened in this folder: give it a link, a PDF or a topic and ask for a video. It can also look at the
+  drawings and change them when you ask.
+
+```bash
+claude auth login --claudeai
+```
+
+If an Anthropic API key is set on your Mac, the app hides it from Claude Code, so a video is never billed to it. This path has been
+tested with a stand-in for the command, and by writing two videos in a chat, but not yet from the app with a real plan.
+
+### Gemini
 
 For Gemini, choose it under AI or Voice and paste a key from https://aistudio.google.com/apikey. Don't turn on billing in that
 Google project if you want it to stay free. The voices have been used with a real key, but

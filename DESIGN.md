@@ -79,11 +79,21 @@ real percentages. It also can't use the same type twice in a row for examples or
   moment it's explained, and ends with questions.
 - **You have the last word.** Any line of narration can be edited, and the video is redrawn to match.
 
+## What the templates got wrong
+
+The first Cassandra video was accurate line by line and still taught badly. The title card stayed up for 28 seconds, each spoken line got one
+change on screen even when it lasted 14 seconds, and steps that happen in order were drawn as alternatives, because no template fit. So with Claude:
+
+- There are no templates. The picture takes the shape the thing has: a ring is drawn as a ring.
+- Every change is tied to the words that mention it, every few seconds.
+- The opening is one line, at most 20 words, with something already happening. No title card.
+- Motion that means nothing is left out, even if the picture rests for a moment.
+
 ## What we decided against
 
 | Idea | Why not |
 |---|---|
-| Letting the AI write Manim code | Small models often get it wrong, and a broken scene means no video |
+| Letting the AI write Manim code | It often breaks, a broken scene means no video, and it would run unchecked code on your Mac. Claude composes scenes from simple parts instead |
 | Hosting it on Vercel | It can't run the model or the drawing, so your Mac would still have to be on |
 | Writing several scripts at once on the Mac | There's only memory for one model, and the first video would finish later |
 | Having the 9B model check its own facts | In our test it broke more lines than it fixed. Gemini does get this step |

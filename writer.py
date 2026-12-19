@@ -414,10 +414,10 @@ def write_by_passage(ai, title, text, minutes, log, progress, quick, ready):
         "this article. The opening shows the viewer a situation that raises the puzzle the author is answering.",
         obj(title=S("Video title, at most 8 words", maxLength=70),
             thesis=S("The author's main message in one or two sentences, in plain words"),
-            hook=S("Opening narration: 2 or 3 full sentences spoken to the viewer", minLength=100),
+            hook=S("Opening narration: 1 or 2 short sentences, at most 22 words in all, spoken to the viewer", minLength=40, maxLength=190),
             takeaway=obj(text=S("The one thing to remember, as a single short sentence of at most 14 words"),
                          emphasis=S("The key 2 to 4 words of it, copied exactly"),
-                         say=S("Closing narration: 2 or 3 sentences that answer the opening puzzle", minLength=80))), READER, calm=True)
+                         say=S("Closing narration: 1 or 2 short sentences, at most 28 words in all, that answer the opening puzzle", minLength=40, maxLength=230))), READER, calm=True)
     if len(plan["takeaway"]["text"].split()) > 18:
         plan["takeaway"].update(ai.ask(f"Shorten this to one sentence of at most 12 words, keeping its point:\n{plan['takeaway']['text']}",
                                        obj(text=S("At most 12 words"), emphasis=S("The key 2 to 4 words of it, copied exactly")), READER, calm=True))
@@ -544,13 +544,13 @@ def plan_lesson(ai, title, topic, ideas, minutes, log, quick=False):
         "section, at most 4 in each. Group ideas that explain each other. Keep closely related methods apart when each needs its own example.",
         obj(title=S("Video title, at most 8 words"),
             thesis=S("The author's main message in one or two sentences, in plain words"),
-            hook=S("Opening narration: 2 or 3 full sentences with a concrete situation that raises the puzzle", minLength=100),
+            hook=S("Opening narration: 1 or 2 short sentences, at most 22 words in all, with a concrete situation that raises the puzzle", minLength=40, maxLength=190),
             sections=arr(obj(name=S("At most 5 words"), question=S("The question this section answers"),
                              ideas=arr({"type": "integer"}, 1, 5),
                              check=obj(question=S("A question that tests real understanding of this section"),
                                        answer=S("Its answer, 1 or 2 sentences"))), n, n),
             takeaway=obj(text=S("The one thing to remember, at most 14 words"), emphasis=S("The key 2 to 4 words of it, copied exactly"),
-                         say=S("Closing narration: 2 or 3 sentences that answer the opening puzzle", minLength=80))), READER)
+                         say=S("Closing narration: 1 or 2 short sentences, at most 28 words in all, that answer the opening puzzle", minLength=40, maxLength=230))), READER)
     used = set()
     for s in plan["sections"]:
         s["ideas"] = [i - 1 for i in dict.fromkeys(s["ideas"]) if 0 < i <= len(ideas) and i - 1 not in used]

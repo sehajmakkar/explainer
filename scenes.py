@@ -15,6 +15,7 @@ warnings.filterwarnings("ignore")
 logging.getLogger("fontTools").setLevel(logging.ERROR)
 
 from look import *  # noqa: F403
+from stage import Stage
 
 GAP = 0.28          # silence after each spoken line, seconds
 TOP_Y, BOTTOM_Y = 2.55, -3.5
@@ -87,8 +88,8 @@ def machine(name):
     return VGroup(plates, t.move_to(plates[-1])).move_to(ORIGIN)
 
 
-class Board(Scene):
-    job = None
+class Board(Stage, Scene):
+    job, still = None, False
 
     def construct(self):
         self.camera.background_color = BG

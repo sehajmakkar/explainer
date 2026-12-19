@@ -127,7 +127,7 @@ details { border-top: 1px solid var(--line); padding: 12px 0; } summary { cursor
         <label class="pick">Length
           <select id="minutes"><option value="">As long as it needs</option><option value="3">About 3 min</option><option value="5">About 5 min</option><option value="8">About 8 min</option><option value="10">About 10 min</option></select></label>
         <label class="pick">AI
-          <select id="engine"><option value="local">On this Mac</option><option value="gemini">Gemini free tier</option></select></label>
+          <select id="engine"><option value="claude-opus">Claude Opus, your plan</option><option value="claude-sonnet">Claude Sonnet, your plan</option><option value="local">On this Mac</option><option value="gemini">Gemini free tier</option></select></label>
         <label class="pick">Voice <select id="voice"></select></label>
       </div>
       <div class="row">
@@ -187,10 +187,10 @@ const links = () => { const l = $("source").value.split("\n").map(x => x.trim())
 const question = () => { const v = $("source").value.trim(); return v && !files.length && links()[0] === "text" && !v.includes("\n") && v.split(/\s+/).length <= 40; };
 function fail(msg) { $("formerror").textContent = msg || ""; $("formerror").hidden = !msg; }
 function describe() {
-  const g = $("engine").value === "gemini", v = $("voice").value.startsWith("gemini:"), q = !!$("depth").value;
-  $("about").textContent = (q ? "One short scene for each part. " : "An example and a drawing for each part. ") + (g || v ? `${g ? "Your text" : "The narration"} goes to Google, which may use it to improve its products, and there's a daily limit.`
+  const c = $("engine").value.startsWith("claude"), g = $("engine").value === "gemini", v = $("voice").value.startsWith("gemini:"), q = !!$("depth").value;
+  $("about").textContent = c ? `Claude writes the script and invents the drawings, using your Claude plan’s limits. Your text goes to Anthropic${v ? ", and the narration goes to Google" : ""}. Recording and drawing happen on this Mac.` : (q ? "One short scene for each part. " : "An example and a drawing for each part. ") + (g || v ? `${g ? "Your text" : "The narration"} goes to Google, which may use it to improve its products, and there's a daily limit.`
     : `Nothing leaves this Mac. A typical article takes about ${q ? "10" : "20 to 30"} minutes to make.`)
-    + (!g && question() ? " The AI on this Mac can get facts and numbers wrong when it has no article to work from. For questions, choose Gemini or paste an article about it." : "");
+    + (!g && !c && question() ? " The AI on this Mac can get facts and numbers wrong when it has no article to work from. For questions, choose Gemini or paste an article about it." : "");
   const n = files.length + links().length;
   $("go").textContent = n > 1 ? `Make ${n} videos` : "Make video";
   const on = (g || v) && state;

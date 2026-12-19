@@ -50,6 +50,23 @@ def progress(stage, done, detail=""):
 
 
 # ---------------------------------------------------------------- reading --
+FURNITURE = re.compile(r"(?i)^\W*(read in app|view in browser|forwarded this email\?.*|unsubscribe|like|comment|restack|share|share this post|"
+                       r"refer a friend|upgrade to paid|subscribe( now)?|sign in|work with me|\d+ messages?|page \d+( of \d+)?|\d+ ?/ ?\d+)\W*$")
+
+
+def tidy(pages):
+    """A PDF's text without what a printer or a newsletter adds around it: addresses, page numbers, repeated lines, buttons."""
+    rows = [[l.strip() for l in p.splitlines() if l.strip()] for p in pages]
+    plain = lambda l: re.sub(r"\d+", "#", l)
+    on = {}
+    for r in rows:
+        for l in {plain(l) for l in r}:
+            on[l] = on.get(l, 0) + 1
+    often = max(3, len(rows) * 0.5)
+    return "\n".join(l for r in rows for l in r if on[plain(l)] < often and not FURNITURE.match(l)
+                     and not re.fullmatch(r"(https?://\S+)(\s+\d+/\d+)?", l) and not re.search(r"<?[\w.+-]+@[\w-]+\.[\w.]+>?", l))
+
+
 def read_source(src):
     if re.match(r"https?://", src):
         import trafilatura
@@ -67,7 +84,7 @@ def read_source(src):
         sys.exit(f"No such file: {p}")
     if p.suffix.lower() == ".pdf":
         from pypdf import PdfReader
-        return p.stem, "\n".join(pg.extract_text() or "" for pg in PdfReader(p).pages)
+        return re.sub(r"^Gmail - ", "", p.stem), tidy([pg.extract_text() or "" for pg in PdfReader(p).pages])
     return p.stem, p.read_text(errors="replace")
 
 
@@ -325,6 +342,9 @@ def load_env():
 
 
 def pick_engine(choice, model):
+    if choice == "claude":
+        from director import Claude
+        return Claude(model)
     key = os.environ.get("GEMINI_API_KEY", "")
     if choice == "gemini" and not key:
         sys.exit("No Gemini key found. Add GEMINI_API_KEY=... to the .env file, or use --engine local.")
@@ -337,11 +357,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", nargs="?", help="article link, or a .txt, .md or .pdf file")
     ap.add_argument("--topic", help="explain a concept instead of an article")
+    ap.add_argument("--read", metavar="SOURCE", help="print an article's text and stop")
     ap.add_argument("--storyboard", help="re-render an existing storyboard.json")
     ap.add_argument("--minutes", type=float, help="leave out to let the article decide")
-    ap.add_argument("--engine", choices=["auto", "gemini", "local"], default="auto",
-                    help="auto uses Gemini if there's a key, otherwise the local model")
-    ap.add_argument("--model", help="use a specific Gemini or Ollama model")
+    ap.add_argument("--engine", choices=["auto", "claude", "gemini", "local"], default="auto",
+                    help="auto uses Gemini if there's a key, otherwise the local model. claude uses your Claude plan through Claude Code")
+    ap.add_argument("--model", help="opus or sonnet for Claude, or a specific Gemini or Ollama model")
     ap.add_argument("--quick", action="store_true", help="faster to make, covers only the most important ideas")
     ap.add_argument("--quality", choices=SIZES, default="normal")
     ap.add_argument("--voice", help="af_heart (default), am_michael, bf_emma, bm_george, or gemini:NAME such as gemini:Achird")
@@ -349,6 +370,8 @@ def main():
     ap.add_argument("--workers", type=int, default=3, help="scenes to draw at once")
     ap.add_argument("--script-only", action="store_true", help="write the storyboard and stop")
     a = ap.parse_args()
+    if a.read:
+        return print("\n\n".join(read_source(a.read)))
     if sum(map(bool, (a.source, a.topic, a.storyboard))) != 1:
         ap.error("give one of: an article, --topic, or --storyboard")
     if a.minutes is not None and not 1 <= a.minutes <= 20:
@@ -370,13 +393,17 @@ def main():
         if os.environ.get("EXPLAIN_PROGRESS"):
             print("@@" + json.dumps({"title": title}), flush=True)
         gemini = a.engine == "gemini" or (a.engine == "auto" and os.environ.get("GEMINI_API_KEY"))
-        turn("gemini" if gemini else "local")
+        turn("claude" if a.engine == "claude" else "gemini" if gemini else "local")
         try:
             ai = pick_engine(a.engine, a.model)
             say(f"2/4  Writing the script ({ai.name})")
-            recorder = None if a.script_only else Recorder(a.voice or "af_heart", a.speed, 2)
+            recorder = None if a.script_only or ai.name == "Claude" else Recorder(a.voice or "af_heart", a.speed, 2)
             try:
-                board = write_storyboard(ai, title, text, a.minutes, a.topic, say, progress, a.quick, recorder.todo.put if recorder else None)
+                if ai.name == "Claude":
+                    from director import direct
+                    board = direct(ai, title, text, a.minutes, a.topic, a.quick, say, progress)
+                else:
+                    board = write_storyboard(ai, title, text, a.minutes, a.topic, say, progress, a.quick, recorder.todo.put if recorder else None)
             finally:
                 ai.close()
         except RuntimeError as e:
@@ -401,7 +428,7 @@ def main():
         (out / "storyboard.json").write_text(json.dumps(board, indent=2, ensure_ascii=False))
     if os.environ.get("EXPLAIN_PROGRESS"):
         print("@@" + json.dumps({"board": out.name}), flush=True)
-    if not a.storyboard:
+    if not a.storyboard and recorder:
         progress("Recording the voice", 0.62)
         recorder.finish()
     turn("draw")
